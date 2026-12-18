@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Appointment Manager</title>
+  <meta name="description" content="Offline-ready clinic appointment manager for scheduling across multiple doctors." />
+  <meta property="og:title" content="Clinic Appointment Manager" />
+  <meta property="og:description" content="Offline-ready clinic appointment manager for scheduling across multiple doctors." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #dce3ea;
+      --border-strong: #c2cdd8;
+      --ink: #13212e;
+      --ink-muted: #5a6a7a;
+      --primary: #0d7490;
+      --primary-hover: #085970;
+      --primary-soft: #e6f4f8;
+      --free-bg: #f2fafc;
+      --free-border: #8ec9d8;
+      --free-ink: #0a5469;
+      --booked-bg: #fef2f2;
+      --booked-border: #efb6b6;
+      --booked-ink: #991b1b;
+      --lunch-bg: #fef9ec;
+      --lunch-border: #e5cb85;
+      --lunch-ink: #7d5207;
+      --past-bg: #f2f4f7;
+      --past-border: #d8dfe7;
+      --past-ink: #6e7d8d;
+      --unavail-bg: #eef2f6;
+      --unavail-border: #c5cfd9;
+      --unavail-ink: #576675;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fef2f2;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --rescheduled-bg: #fdf6e7;
+      --rescheduled-border: #e2c582;
+      --rescheduled-ink: #784d06;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 22px 64px;
+    }
+
+    /* Header & Summary Cards */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      min-width: 176px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-card:first-child .stat-value {
+      color: var(--primary);
+    }
+
+    .stat-card:nth-child(2) .stat-value {
+      color: var(--success);
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 392px) 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    /* Form */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      min-height: 41px;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:hover, .select:hover {
+      border-color: #93a7ba;
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13, 116, 144, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #93a7ba;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+      border-color: var(--danger-hover);
+    }
+
+    .btn-danger-outline {
+      background: #ffffff;
+      border-color: #e6b4b4;
+      color: var(--danger);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: #d98888;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+    }
+
+    .error-banner {
+      min-height: 20px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid #efc0c0;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 500;
+      animation: fadeSlideIn 0.16s var(--ease);
+    }
+
+    .error-banner:empty {
+      display: none;
+    }
+
+    .info-banner {
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      background: #fffbeb;
+      border: 1px solid #ecd08a;
+      color: #7d5207;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 14px;
+      animation: fadeSlideIn 0.16s var(--ease);
+    }
+
+    .info-banner:empty {
+      display: none;
+    }
+
+    /* Slot Filter & Legend Bar */
+    .slot-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 9px 11px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .slot-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+
+    .slot-filter-chip:hover {
+      border-color: #9bb0c4;
+      background: #fcfdfe;
+    }
+
+    .slot-filter-chip:has(input:focus-visible) {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    .slot-filter-checkbox {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .slot-filter-chip[data-filter-state="free"] .slot-filter-checkbox { accent-color: var(--free-ink); }
+    .slot-filter-chip[data-filter-state="booked"] .slot-filter-checkbox { accent-color: var(--booked-ink); }
+    .slot-filter-chip[data-filter-state="lunch"] .slot-filter-checkbox { accent-color: var(--lunch-ink); }
+    .slot-filter-chip[data-filter-state="past"] .slot-filter-checkbox { accent-color: var(--past-ink); }
+    .slot-filter-chip[data-filter-state="unavailable"] .slot-filter-checkbox { accent-color: var(--unavail-ink); }
+
+    .slot-filter-chip.is-active[data-filter-state="free"] {
+      background: var(--free-bg);
+      border-color: var(--free-border);
+      color: var(--free-ink);
+    }
+
+    .slot-filter-chip.is-active[data-filter-state="booked"] {
+      background: var(--booked-bg);
+      border-color: var(--booked-border);
+      color: var(--booked-ink);
+    }
+
+    .slot-filter-chip.is-active[data-filter-state="lunch"] {
+      background: var(--lunch-bg);
+      border-color: var(--lunch-border);
+      color: var(--lunch-ink);
+    }
+
+    .slot-filter-chip.is-active[data-filter-state="past"] {
+      background: var(--past-bg);
+      border-color: var(--past-border);
+      color: var(--past-ink);
+    }
+
+    .slot-filter-chip.is-active[data-filter-state="unavailable"] {
+      background: var(--unavail-bg);
+      border-color: var(--unavail-border);
+      color: var(--unavail-ink);
+    }
+
+    .slot-filter-clear {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .slot-filter-clear:hover {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+    }
+
+    .slot-filter-clear[hidden] {
+      display: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch-free { background: var(--free-bg); border-color: var(--free-border); }
+    .swatch-booked { background: var(--booked-bg); border-color: var(--booked-border); }
+    .swatch-lunch { background: var(--lunch-bg); border-color: var(--lunch-border); }
+    .swatch-past { background: var(--past-bg); border-color: var(--past-border); }
+    .swatch-unavail {
+      background: repeating-linear-gradient(
+        -45deg,
+        #eef2f6,
+        #eef2f6 3px,
+        #dce3ec 3px,
+        #dce3ec 6px
+      );
+      border-color: var(--unavail-border);
+    }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .slot-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-height: 60px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      text-align: left;
+      cursor: pointer;
+      transition:
+        background-color 0.18s var(--ease),
+        border-color 0.18s var(--ease),
+        box-shadow 0.2s var(--ease),
+        opacity 0.22s var(--ease),
+        filter 0.22s var(--ease),
+        transform 0.18s var(--ease);
+    }
+
+    .slot-time {
+      font-weight: 650;
+      font-size: 0.91rem;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slot-meta {
+      font-size: 0.74rem;
+      line-height: 1.25;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-btn[data-state="free"] {
+      background: var(--free-bg);
+      border-color: var(--free-border);
+      color: var(--free-ink);
+    }
+
+    .slot-btn[data-state="free"]:hover {
+      background: #e1f4f9;
+      border-color: var(--primary);
+    }
+
+    .slot-btn[data-state="free"].is-selected {
+      background: var(--primary);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(13, 116, 144, 0.24);
+    }
+
+    .slot-btn[data-state="booked"] {
+      background: var(--booked-bg);
+      border-color: var(--booked-border);
+      color: var(--booked-ink);
+      cursor: not-allowed;
+    }
+
+    .slot-btn[data-state="past"] {
+      background: var(--past-bg);
+      border-color: var(--past-border);
+      color: var(--past-ink);
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .slot-btn[data-state="past"] .slot-time {
+      text-decoration: line-through;
+    }
+
+    .slot-btn[data-state="unavailable"] {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f2f5f8,
+        #f2f5f8 5px,
+        #e7edf3 5px,
+        #e7edf3 10px
+      );
+      border-color: var(--unavail-border);
+      color: var(--unavail-ink);
+      cursor: not-allowed;
+    }
+
+    .slot-btn[data-state="lunch"] {
+      grid-column: 1 / -1;
+      min-height: 44px;
+      padding: 9px 13px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--lunch-bg);
+      border-color: var(--lunch-border);
+      color: var(--lunch-ink);
+      cursor: not-allowed;
+    }
+
+    /* Smooth Slot Filter Highlighting */
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-dimmed {
+      opacity: 0.26;
+      filter: saturate(0.35);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-dimmed[data-state="free"]:hover {
+      opacity: 0.72;
+      filter: saturate(0.85);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match {
+      opacity: 1;
+      filter: none;
+      position: relative;
+      z-index: 1;
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match[data-state="free"]:not(.is-selected) {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(13, 116, 144, 0.22);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match[data-state="free"].is-selected {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--primary);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match[data-state="booked"] {
+      border-color: #d96b6b;
+      box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.18);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match[data-state="lunch"] {
+      border-color: #caa03a;
+      box-shadow: 0 0 0 2px rgba(180, 122, 12, 0.2);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match[data-state="past"] {
+      border-color: #8b9bad;
+      box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.2);
+    }
+
+    .slot-grid[data-filtering="true"] .slot-btn.is-filter-match[data-state="unavailable"] {
+      border-color: #7c8ea0;
+      box-shadow: 0 0 0 2px rgba(87, 102, 117, 0.2);
+    }
+
+    .slot-empty-state {
+      grid-column: 1 / -1;
+      padding: 34px 20px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    /* Appointments List */
+    .list-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .list-controls .select {
+      width: auto;
+      min-width: 175px;
+      min-height: 36px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+    }
+
+    .appointment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .appointment-row {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      animation: fadeSlideIn 0.18s var(--ease);
+    }
+
+    .appointment-row:hover {
+      background: var(--surface-subtle);
+      border-color: #b7c6d6;
+    }
+
+    .appt-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 240px;
+      flex: 1;
+    }
+
+    .appt-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .appt-patient {
+      font-weight: 650;
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    .appt-phone {
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .appt-badge {
+      font-size: 0.72rem;
+      font-weight: 650;
+      letter-spacing: 0.015em;
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      line-height: 1.35;
+    }
+
+    .badge-today {
+      background: var(--primary-soft);
+      border-color: #aedae6;
+      color: var(--primary-hover);
+    }
+
+    .badge-upcoming {
+      background: var(--success-soft);
+      border-color: #a7e3c9;
+      color: var(--success);
+    }
+
+    .badge-past {
+      background: var(--past-bg);
+      border-color: var(--past-border);
+      color: var(--past-ink);
+    }
+
+    .badge-rescheduled {
+      background: var(--rescheduled-bg);
+      border-color: var(--rescheduled-border);
+      color: var(--rescheduled-ink);
+    }
+
+    .appt-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 18px;
+      font-size: 0.87rem;
+      color: var(--ink-muted);
+    }
+
+    .appt-details strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .appt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .confirm-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--danger-soft);
+      border: 1px solid #efc0c0;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      color: var(--danger);
+      font-weight: 600;
+      animation: fadeSlideIn 0.14s var(--ease);
+    }
+
+    .empty-state {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px;
+      animation: modalIn 0.16s var(--ease);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 650;
+    }
+
+    .modal-summary {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      font-size: 0.87rem;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-summary strong {
+      color: var(--ink);
+    }
+
+    .modal-form-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Toasts */
+    .toast-region {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 1200;
+      max-width: 390px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 11px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.87rem;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+      border: 1px solid transparent;
+      animation: toastIn 0.16s var(--ease);
+    }
+
+    .toast-success {
+      background: #065f46;
+      border-color: #047857;
+      color: #ffffff;
+    }
+
+    .toast-error {
+      background: #991b1b;
+      border-color: #7f1d1d;
+      color: #ffffff;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 16px 14px 48px;
+      }
+
+      .app-header {
+        gap: 16px;
+        margin-bottom: 18px;
+        padding-bottom: 16px;
+      }
+
+      .brand h1 {
+        font-size: 1.28rem;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .stats-row {
+        width: 100%;
+        gap: 10px;
+      }
+
+      .stat-card {
+        flex: 1;
+        min-width: 140px;
+        padding: 11px 13px;
+      }
+
+      .slot-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .list-controls {
+        width: 100%;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 10px;
+        align-items: center;
+      }
+
+      .list-controls .select {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .appointment-row {
+        padding: 13px 14px;
+      }
+
+      .appt-actions {
+        width: 100%;
+      }
+
+      .appt-actions .btn {
+        flex: 1;
+      }
+
+      .modal-panel {
+        padding: 16px;
+      }
+
+      .modal-form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-footer {
+        flex-direction: column-reverse;
+      }
+
+      .modal-footer .btn {
+        width: 100%;
+      }
+
+      .toast-region {
+        top: 12px;
+        left: 14px;
+        right: 14px;
+        bottom: auto;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Clinic Appointment Manager</h1>
+          <p>30-minute consultation scheduling &middot; Mon&ndash;Sat, 9:00 AM&ndash;5:00 PM</p>
+        </div>
+      </div>
+
+      <div class="stats-row" aria-label="Appointment summary">
+        <div class="stat-card">
+          <span class="stat-label">Appointments today</span>
+          <span class="stat-value" id="statToday">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Upcoming appointments</span>
+          <span class="stat-value" id="statUpcoming">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="workspace-grid" aria-label="Booking and slot availability">
+        <section class="card" aria-labelledby="bookingFormHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="bookingFormHeading">Book Appointment</h2>
+              <p class="card-subtitle">Enter patient details and pick an available slot</p>
+            </div>
+          </div>
+
+          <form id="bookingForm" class="form-stack" novalidate>
+            <div class="field">
+              <label for="patientName">Patient Name</label>
+              <input id="patientName" class="input" type="text" placeholder="e.g. Priya Sharma" autocomplete="name" required />
+            </div>
+
+            <div class="field">
+              <label for="patientPhone">Phone Number</label>
+              <input id="patientPhone" class="input" type="tel" placeholder="e.g. +91 98765 43210" autocomplete="tel" required />
+              <span class="field-hint">10-digit mobile number (optional +91, 91, or 0 prefix)</span>
+            </div>
+
+            <div class="field">
+              <label for="doctorSelect">Doctor</label>
+              <select id="doctorSelect" class="select"></select>
+            </div>
+
+            <div class="field">
+              <label for="appointmentDate">Date</label>
+              <input id="appointmentDate" class="input" type="date" required />
+            </div>
+
+            <div class="field">
+              <label for="slotSelect">Time Slot</label>
+              <select id="slotSelect" class="select">
+                <option value="">Select a time slot</option>
+              </select>
+            </div>
+
+            <div id="errorMsg" class="error-banner" role="alert" aria-live="polite"></div>
+
+            <button id="bookBtn" class="btn btn-primary" type="submit">Book Appointment</button>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="slotGridHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="slotGridHeading">Slot Availability</h2>
+              <p class="card-subtitle" id="slotGridSubtitle">Select a doctor and date to inspect slots</p>
+            </div>
+          </div>
+
+          <div class="slot-filter-bar">
+            <div id="slotFilterGroup" class="legend" role="group" aria-label="Filter and highlight slots by status">
+              <label class="slot-filter-chip" data-filter-state="free">
+                <input type="checkbox" class="slot-filter-checkbox" value="free" />
+                <span class="legend-swatch swatch-free" aria-hidden="true"></span>
+                <span>Free</span>
+              </label>
+              <label class="slot-filter-chip" data-filter-state="booked">
+                <input type="checkbox" class="slot-filter-checkbox" value="booked" />
+                <span class="legend-swatch swatch-booked" aria-hidden="true"></span>
+                <span>Booked</span>
+              </label>
+              <label class="slot-filter-chip" data-filter-state="lunch">
+                <input type="checkbox" class="slot-filter-checkbox" value="lunch" />
+                <span class="legend-swatch swatch-lunch" aria-hidden="true"></span>
+                <span>Lunch</span>
+              </label>
+              <label class="slot-filter-chip" data-filter-state="past">
+                <input type="checkbox" class="slot-filter-checkbox" value="past" />
+                <span class="legend-swatch swatch-past" aria-hidden="true"></span>
+                <span>Past</span>
+              </label>
+              <label class="slot-filter-chip" data-filter-state="unavailable">
+                <input type="checkbox" class="slot-filter-checkbox" value="unavailable" />
+                <span class="legend-swatch swatch-unavail" aria-hidden="true"></span>
+                <span>Unavailable</span>
+              </label>
+            </div>
+            <button id="clearSlotFiltersBtn" class="slot-filter-clear" type="button" hidden>Clear</button>
+          </div>
+
+          <div id="dateNotice" class="info-banner" role="status"></div>
+          <div id="slotGrid" class="slot-grid" role="group" aria-label="30-minute appointment slots"></div>
+        </section>
+      </section>
+
+      <section class="card" aria-labelledby="appointmentsHeading">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="appointmentsHeading">Scheduled Appointments</h2>
+            <p class="card-subtitle">Manage active bookings, reschedule, or cancel</p>
+          </div>
+          <div class="list-controls">
+            <label for="filterDoctor" class="field-hint" style="font-weight:600;">Doctor:</label>
+            <select id="filterDoctor" class="select" aria-label="Filter appointments by doctor"></select>
+
+            <label for="sortOrder" class="field-hint" style="font-weight:600;">Sort:</label>
+            <select id="sortOrder" class="select" aria-label="Sort appointments by date and time">
+              <option value="asc">Earliest first</option>
+              <option value="desc">Latest first</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="appointmentList" class="appointment-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reschedule Modal -->
+  <div id="rescheduleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rescheduleTitle" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="rescheduleTitle">Reschedule Appointment</h2>
+          <p class="card-subtitle">Choose a new doctor, date, or time slot</p>
+        </div>
+        <button id="closeRescheduleBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Close reschedule dialog">Close</button>
+      </div>
+
+      <div id="rescheduleSummary" class="modal-summary"></div>
+
+      <form id="rescheduleForm" novalidate>
+        <div class="modal-form-row">
+          <div class="field">
+            <label for="rescheduleDoctor">Doctor</label>
+            <select id="rescheduleDoctor" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="rescheduleDate">New Date</label>
+            <input id="rescheduleDate" class="input" type="date" required />
+          </div>
+          <div class="field">
+            <label for="rescheduleSlotSelect">New Time Slot</label>
+            <select id="rescheduleSlotSelect" class="select">
+              <option value="">Select a time slot</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="rescheduleDateNotice" class="info-banner" role="status"></div>
+        <div id="rescheduleSlotGrid" class="slot-grid" role="group" aria-label="Reschedule time slots"></div>
+        <div id="rescheduleErrorMsg" class="error-banner" role="alert" aria-live="polite" style="margin-top:12px;"></div>
+
+        <div class="modal-footer">
+          <button id="cancelRescheduleBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="confirmRescheduleBtn" class="btn btn-primary" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'clinic_appointments_v1';
+
+      var DOCTORS = [
+        { id: 'doc-1', name: 'Dr. Maya Lin', specialty: 'General Medicine' },
+        { id: 'doc-2', name: 'Dr. Arjun Mehta', specialty: 'Cardiology' },
+        { id: 'doc-3', name: 'Dr. Elena Rostova', specialty: 'Pediatrics' },
+        { id: 'doc-4', name: 'Dr. Samuel Okafor', specialty: 'Dermatology' }
+      ];
+
+      var MORNING_SLOTS = [
+        '09:00', '09:30', '10:00', '10:30',
+        '11:00', '11:30', '12:00', '12:30'
+      ];
+
+      var AFTERNOON_SLOTS = [
+        '14:00', '14:30', '15:00', '15:30',
+        '16:00', '16:30'
+      ];
+
+      var VALID_SLOT_TIMES = MORNING_SLOTS.concat(AFTERNOON_SLOTS);
+      var LUNCH_SLOT_TIMES = ['13:00', '13:30'];
+
+      var idCounter = 0;
+      var isSubmitting = false;
+      var isRescheduling = false;
+      var pendingCancelId = null;
+      var reschedulingId = null;
+
+      // Utility functions
+      function getTodayStr(now) {
+        var d = now || new Date();
+        var yyyy = d.getFullYear();
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var dd = String(d.getDate()).padStart(2, '0');
+        return yyyy + '-' + mm + '-' + dd;
+      }
+
+      function getDefaultDateStr(now) {
+        var d = now || new Date();
+        var copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        if (copy.getDay() === 0) {
+          copy.setDate(copy.getDate() + 1);
+        }
+        return getTodayStr(copy);
+      }
+
+      function parseDateParts(dateStr) {
+        if (typeof dateStr !== 'string') return null;
+        var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+        if (!match) return null;
+        var y = Number(match[1]);
+        var m = Number(match[2]);
+        var d = Number(match[3]);
+        var dt = new Date(y, m - 1, d);
+        if (
+          dt.getFullYear() !== y ||
+          dt.getMonth() !== m - 1 ||
+          dt.getDate() !== d
+        ) {
+          return null;
+        }
+        return dt;
+      }
+
+      function parseSlotDateTime(dateStr, timeStr) {
+        var dateObj = parseDateParts(dateStr);
+        if (!dateObj || typeof timeStr !== 'string') return null;
+        var match = /^(\d{2}):(\d{2})$/.exec(timeStr.trim());
+        if (!match) return null;
+        var hh = Number(match[1]);
+        var mm = Number(match[2]);
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        return new Date(
+          dateObj.getFullYear(),
+          dateObj.getMonth(),
+          dateObj.getDate(),
+          hh,
+          mm,
+          0,
+          0
+        );
+      }
+
+      function formatTime12(timeStr) {
+        var match = /^(\d{2}):(\d{2})$/.exec(timeStr || '');
+        if (!match) return String(timeStr || '');
+        var hh = Number(match[1]);
+        var mm = match[2];
+        var period = hh >= 12 ? 'PM' : 'AM';
+        var hour12 = hh % 12;
+        if (hour12 === 0) hour12 = 12;
+        return hour12 + ':' + mm + ' ' + period;
+      }
+
+      function formatDateReadable(dateStr) {
+        var dt = parseDateParts(dateStr);
+        if (!dt) return String(dateStr || '');
+        var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return days[dt.getDay()] + ', ' + months[dt.getMonth()] + ' ' + dt.getDate() + ', ' + dt.getFullYear();
+      }
+
+      function normalizePhone(raw) {
+        if (typeof raw === 'number' && isFinite(raw)) {
+          raw = String(raw);
+        }
+        if (typeof raw !== 'string') return null;
+        var trimmed = raw.trim();
+        if (!trimmed) return null;
+        if (!/^\+?[\d\s\-()]+$/.test(trimmed)) return null;
+        var compact = trimmed.replace(/[\s\-()]/g, '');
+        if (compact.charAt(0) === '+') {
+          if (compact.indexOf('+91') !== 0) return null;
+          compact = compact.slice(3);
+        } else if (compact.indexOf('91') === 0 && compact.length > 10) {
+          compact = compact.slice(2);
+        } else if (compact.charAt(0) === '0' && compact.length > 10) {
+          compact = compact.slice(1);
+        }
+        if (!/^\d{10}$/.test(compact)) return null;
+        return compact;
+      }
+
+      function formatPhoneDisplay(digits) {
+        if (!/^\d{10}$/.test(String(digits || ''))) return String(digits || '');
+        return digits.slice(0, 5) + ' ' + digits.slice(5);
+      }
+
+      function getDoctorById(doctorId) {
+        for (var i = 0; i < DOCTORS.length; i++) {
+          if (DOCTORS[i].id === doctorId) return DOCTORS[i];
+        }
+        return null;
+      }
+
+      function generateId() {
+        idCounter += 1;
+        return 'apt_' + Date.now().toString(36) + '_' + idCounter + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      // Persistence
+      function sanitizeAppointment(item) {
+        if (!item || typeof item !== 'object') return null;
+        if (item.status !== undefined && item.status !== 'active') return null;
+        if (typeof item.id !== 'string' || !item.id.trim()) return null;
+        var name = typeof item.name === 'string' ? item.name.trim() : '';
+        if (name.length < 2) return null;
+        var phone = normalizePhone(typeof item.phone === 'number' ? String(item.phone) : item.phone);
+        if (!phone) return null;
+        if (!getDoctorById(item.doctorId)) return null;
+        var dateObj = parseDateParts(item.date);
+        if (!dateObj || dateObj.getDay() === 0) return null;
+        if (VALID_SLOT_TIMES.indexOf(item.time) === -1) return null;
+        return {
+          id: item.id,
+          name: name,
+          phone: phone,
+          doctorId: item.doctorId,
+          date: item.date,
+          time: item.time,
+          rescheduled: item.rescheduled === true,
+          createdAt: typeof item.createdAt === 'number' && isFinite(item.createdAt) ? item.createdAt : Date.now()
+        };
+      }
+
+      function loadAppointments() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          var clean = [];
+          var seenIds = Object.create(null);
+          var seenDocSlots = Object.create(null);
+          var seenPatientSlots = Object.create(null);
+          for (var i = 0; i < parsed.length; i++) {
+            var valid = sanitizeAppointment(parsed[i]);
+            if (!valid || seenIds[valid.id]) continue;
+            var docSlotKey = valid.doctorId + '|' + valid.date + '|' + valid.time;
+            var patientSlotKey = valid.phone + '|' + valid.date + '|' + valid.time;
+            if (seenDocSlots[docSlotKey] || seenPatientSlots[patientSlotKey]) continue;
+            seenIds[valid.id] = true;
+            seenDocSlots[docSlotKey] = true;
+            seenPatientSlots[patientSlotKey] = true;
+            clean.push(valid);
+          }
+          return clean;
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function saveAppointments(list) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      var appointments = loadAppointments();
+
+      // Core Server-Style Validation
+      // Order: missing fields -> invalid phone -> past -> Sunday -> lunch/invalid slot -> doctor slot taken -> patient conflict
+      function validateBooking(params) {
+        var name = params && typeof params.name === 'string' ? params.name.trim() : '';
+        var phoneRaw = '';
+        if (params && params.phone !== undefined && params.phone !== null) {
+          if (typeof params.phone === 'string') phoneRaw = params.phone.trim();
+          else if (typeof params.phone === 'number' && isFinite(params.phone)) phoneRaw = String(params.phone);
+        }
+        var doctorId = params && typeof params.doctorId === 'string' ? params.doctorId.trim() : '';
+        var date = params && typeof params.date === 'string' ? params.date.trim() : '';
+        var time = params && typeof params.time === 'string' ? params.time.trim() : '';
+        var ignoreId = params && typeof params.ignoreId === 'string' ? params.ignoreId : null;
+
+        // 1. Missing fields / basic shape
+        if (!name || !phoneRaw || !doctorId || !date || !time) {
+          return {
+            ok: false,
+            error: 'Please fill in all required fields (patient name, phone, doctor, date, and time slot).'
+          };
+        }
+        if (name.length < 2) {
+          return {
+            ok: false,
+            error: 'Patient name must be at least 2 characters long.'
+          };
+        }
+        if (!getDoctorById(doctorId)) {
+          return {
+            ok: false,
+            error: 'Please select a valid doctor.'
+          };
+        }
+        var dateObj = parseDateParts(date);
+        if (!dateObj) {
+          return {
+            ok: false,
+            error: 'Please enter a valid appointment date.'
+          };
+        }
+
+        // 2. Invalid phone
+        var normalizedPhone = normalizePhone(phoneRaw);
+        if (!normalizedPhone) {
+          return {
+            ok: false,
+            error: 'Please enter a valid 10-digit phone number (optional +91, 91, or 0 prefix).'
+          };
+        }
+
+        // 3. Past (date before today OR slot start <= current local time)
+        var now = new Date();
+        var todayStr = getTodayStr(now);
+        if (date < todayStr) {
+          return {
+            ok: false,
+            error: 'Cannot book an appointment on a past date.'
+          };
+        }
+        var slotDateTime = parseSlotDateTime(date, time);
+        if (slotDateTime && slotDateTime.getTime() <= now.getTime()) {
+          return {
+            ok: false,
+            error: 'Cannot book a time slot in the past.'
+          };
+        }
+
+        // 4. Sunday
+        if (dateObj.getDay() === 0) {
+          return {
+            ok: false,
+            error: 'The clinic is closed on Sundays. Please choose Monday through Saturday.'
+          };
+        }
+
+        // 5. Lunch / invalid slot
+        if (LUNCH_SLOT_TIMES.indexOf(time) !== -1) {
+          return {
+            ok: false,
+            error: '1:00 PM to 2:00 PM is Lunch Break and cannot be booked.'
+          };
+        }
+        if (VALID_SLOT_TIMES.indexOf(time) === -1) {
+          return {
+            ok: false,
+            error: 'Please select a valid 30-minute clinic slot (9:00 AM–1:00 PM or 2:00 PM–5:00 PM).'
+          };
+        }
+
+        // 6. Doctor slot taken
+        for (var i = 0; i < appointments.length; i++) {
+          var existing = appointments[i];
+          if (ignoreId && existing.id === ignoreId) continue;
+          if (existing.doctorId === doctorId && existing.date === date && existing.time === time) {
+            return {
+              ok: false,
+              error: 'That slot is already booked for this doctor. Please choose another time or doctor.'
+            };
+          }
+        }
+
+        // 7. Patient already has an appointment at that time (by normalized phone)
+        for (var j = 0; j < appointments.length; j++) {
+          var appt = appointments[j];
+          if (ignoreId && appt.id === ignoreId) continue;
+          if (normalizePhone(appt.phone) === normalizedPhone && appt.date === date && appt.time === time) {
+            return {
+              ok: false,
+              error: 'This patient already has an active appointment at that date and time.'
+            };
+          }
+        }
+
+        return {
+          ok: true,
+          error: '',
+          normalizedName: name,
+          normalizedPhone: normalizedPhone
+        };
+      }
+
+      // DOM References
+      var el = {
+        statToday: document.getElementById('statToday'),
+        statUpcoming: document.getElementById('statUpcoming'),
+        bookingForm: document.getElementById('bookingForm'),
+        patientName: document.getElementById('patientName'),
+        patientPhone: document.getElementById('patientPhone'),
+        doctorSelect: document.getElementById('doctorSelect'),
+        appointmentDate: document.getElementById('appointmentDate'),
+        slotSelect: document.getElementById('slotSelect'),
+        bookBtn: document.getElementById('bookBtn'),
+        errorMsg: document.getElementById('errorMsg'),
+        slotGrid: document.getElementById('slotGrid'),
+        slotGridSubtitle: document.getElementById('slotGridSubtitle'),
+        slotFilterGroup: document.getElementById('slotFilterGroup'),
+        clearSlotFiltersBtn: document.getElementById('clearSlotFiltersBtn'),
+        dateNotice: document.getElementById('dateNotice'),
+        filterDoctor: document.getElementById('filterDoctor'),
+        sortOrder: document.getElementById('sortOrder'),
+        appointmentList: document.getElementById('appointmentList'),
+        rescheduleModal: document.getElementById('rescheduleModal'),
+        rescheduleSummary: document.getElementById('rescheduleSummary'),
+        rescheduleForm: document.getElementById('rescheduleForm'),
+        rescheduleDoctor: document.getElementById('rescheduleDoctor'),
+        rescheduleDate: document.getElementById('rescheduleDate'),
+        rescheduleSlotSelect: document.getElementById('rescheduleSlotSelect'),
+        rescheduleDateNotice: document.getElementById('rescheduleDateNotice'),
+        rescheduleSlotGrid: document.getElementById('rescheduleSlotGrid'),
+        rescheduleErrorMsg: document.getElementById('rescheduleErrorMsg'),
+        closeRescheduleBtn: document.getElementById('closeRescheduleBtn'),
+        cancelRescheduleBtn: document.getElementById('cancelRescheduleBtn'),
+        confirmRescheduleBtn: document.getElementById('confirmRescheduleBtn'),
+        toastRegion: document.getElementById('toastRegion')
+      };
+
+      // Toast Helper
+      function showToast(message, type) {
+        el.toastRegion.innerHTML = '';
+        var toast = document.createElement('div');
+        toast.className = 'toast ' + (type === 'error' ? 'toast-error' : 'toast-success');
+        toast.textContent = message;
+        el.toastRegion.appendChild(toast);
+        setTimeout(function () {
+          if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+          }
+        }, 3600);
+      }
+
+      // Populate Doctor Selects
+      function populateDoctors() {
+        var selects = [el.doctorSelect, el.rescheduleDoctor];
+        for (var s = 0; s < selects.length; s++) {
+          var sel = selects[s];
+          sel.innerHTML = '';
+          for (var i = 0; i < DOCTORS.length; i++) {
+            var doc = DOCTORS[i];
+            var opt = document.createElement('option');
+            opt.value = doc.id;
+            opt.textContent = doc.name + ' (' + doc.specialty + ')';
+            sel.appendChild(opt);
+          }
+        }
+
+        el.filterDoctor.innerHTML = '';
+        var allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = 'All Doctors';
+        el.filterDoctor.appendChild(allOpt);
+        for (var j = 0; j < DOCTORS.length; j++) {
+          var d = DOCTORS[j];
+          var optF = document.createElement('option');
+          optF.value = d.id;
+          optF.textContent = d.name;
+          el.filterDoctor.appendChild(optF);
+        }
+      }
+
+      // Shared Slot Grid + Select Renderer (reused by both Main Booking and Reschedule Modal)
+      function renderSlotPicker(opts) {
+        var doctorId = opts.doctorId;
+        var dateStr = opts.dateStr;
+        var gridEl = opts.gridEl;
+        var selectEl = opts.selectEl;
+        var noticeEl = opts.noticeEl;
+        var subtitleEl = opts.subtitleEl || null;
+        var ignoreId = opts.ignoreId || null;
+        var onSelectSlot = opts.onSelectSlot;
+
+        var previousVal = selectEl.value;
+        var doc = getDoctorById(doctorId);
+        var dateObj = parseDateParts(dateStr);
+        var now = new Date();
+        var todayStr = getTodayStr(now);
+
+        gridEl.innerHTML = '';
+        selectEl.innerHTML = '';
+
+        var defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = 'Select a time slot';
+        selectEl.appendChild(defaultOpt);
+
+        if (!dateStr || !dateObj) {
+          defaultOpt.textContent = 'Select a date first';
+          noticeEl.textContent = '';
+          if (subtitleEl) {
+            subtitleEl.textContent = doc ? doc.name + ' · Select a date' : 'Select a date';
+          }
+          var emptyMsg = document.createElement('div');
+          emptyMsg.className = 'slot-empty-state';
+          emptyMsg.textContent = 'Select a date to view available 30-minute slots.';
+          gridEl.appendChild(emptyMsg);
+          return;
+        }
+
+        if (subtitleEl && doc) {
+          subtitleEl.textContent = doc.name + ' (' + doc.specialty + ') · ' + formatDateReadable(dateStr);
+        }
+
+        var isSunday = dateObj.getDay() === 0;
+        var isPastDate = dateStr < todayStr;
+
+        if (isPastDate && isSunday) {
+          noticeEl.textContent = 'Selected date is in the past and falls on a Sunday (clinic closed).';
+        } else if (isSunday) {
+          noticeEl.textContent = 'Clinic is closed on Sundays. Please select Monday–Saturday.';
+        } else if (isPastDate) {
+          noticeEl.textContent = 'Selected date is in the past. Please choose today or a future date.';
+        } else {
+          noticeEl.textContent = '';
+        }
+
+        var bookedByTime = Object.create(null);
+        for (var i = 0; i < appointments.length; i++) {
+          var appt = appointments[i];
+          if (ignoreId && appt.id === ignoreId) continue;
+          if (appt.doctorId === doctorId && appt.date === dateStr) {
+            bookedByTime[appt.time] = appt;
+          }
+        }
+
+        var freeSlots = [];
+
+        function appendSlotButton(timeStr, isLunch) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slot-btn';
+          btn.setAttribute('data-time', timeStr);
+
+          if (isLunch) {
+            btn.setAttribute('data-state', 'lunch');
+            btn.disabled = true;
+            btn.setAttribute('aria-label', 'Lunch Break 1:00-2:00 PM unavailable');
+            var lTime = document.createElement('span');
+            lTime.className = 'slot-time';
+            lTime.textContent = 'Lunch Break 1:00–2:00 PM';
+            var lMeta = document.createElement('span');
+            lMeta.className = 'slot-meta';
+            lMeta.textContent = 'Clinic Break';
+            btn.appendChild(lTime);
+            btn.appendChild(lMeta);
+            gridEl.appendChild(btn);
+            return;
+          }
+
+          var label12 = formatTime12(timeStr);
+          var slotDt = parseSlotDateTime(dateStr, timeStr);
+          var isPastSlot = isPastDate || (slotDt && slotDt.getTime() <= now.getTime());
+          var bookedAppt = bookedByTime[timeStr];
+
+          var state = 'free';
+          var metaText = 'Available';
+          if (isSunday) {
+            state = 'unavailable';
+            metaText = 'Closed (Sun)';
+          } else if (isPastSlot) {
+            state = 'past';
+            metaText = 'Past';
+          } else if (bookedAppt) {
+            state = 'booked';
+            metaText = bookedAppt.name;
+          }
+
+          btn.setAttribute('data-state', state);
+
+          if (state === 'free') {
+            freeSlots.push(timeStr);
+            btn.setAttribute('aria-label', label12 + ' free slot');
+            btn.setAttribute('aria-pressed', previousVal === timeStr ? 'true' : 'false');
+            if (previousVal === timeStr) {
+              btn.classList.add('is-selected');
+            }
+            btn.addEventListener('click', function () {
+              selectEl.value = timeStr;
+              updateGridSelection(gridEl, timeStr);
+              if (typeof onSelectSlot === 'function') {
+                onSelectSlot(timeStr);
+              }
+            });
+          } else {
+            btn.disabled = true;
+            if (state === 'booked') {
+              btn.title = 'Booked by ' + bookedAppt.name;
+              btn.setAttribute('aria-label', label12 + ' booked by ' + bookedAppt.name);
+            } else {
+              btn.setAttribute('aria-label', label12 + ' ' + state);
+            }
+          }
+
+          var tSpan = document.createElement('span');
+          tSpan.className = 'slot-time';
+          tSpan.textContent = label12;
+          var mSpan = document.createElement('span');
+          mSpan.className = 'slot-meta';
+          mSpan.textContent = metaText;
+          btn.appendChild(tSpan);
+          btn.appendChild(mSpan);
+          gridEl.appendChild(btn);
+        }
+
+        for (var m = 0; m < MORNING_SLOTS.length; m++) {
+          appendSlotButton(MORNING_SLOTS[m], false);
+        }
+        appendSlotButton('13:00', true);
+        for (var a = 0; a < AFTERNOON_SLOTS.length; a++) {
+          appendSlotButton(AFTERNOON_SLOTS[a], false);
+        }
+
+        for (var f = 0; f < freeSlots.length; f++) {
+          var opt = document.createElement('option');
+          opt.value = freeSlots[f];
+          opt.textContent = formatTime12(freeSlots[f]);
+          selectEl.appendChild(opt);
+        }
+
+        if (freeSlots.length === 0) {
+          defaultOpt.textContent = isSunday
+            ? 'Closed on Sundays'
+            : 'No free slots available';
+        }
+
+        if (freeSlots.indexOf(previousVal) !== -1) {
+          selectEl.value = previousVal;
+        } else {
+          selectEl.value = '';
+        }
+        updateGridSelection(gridEl, selectEl.value);
+      }
+
+      function updateGridSelection(gridEl, selectedTime) {
+        var buttons = gridEl.querySelectorAll('.slot-btn[data-state="free"]');
+        for (var i = 0; i < buttons.length; i++) {
+          var btn = buttons[i];
+          var isMatch = btn.getAttribute('data-time') === selectedTime && selectedTime !== '';
+          btn.classList.toggle('is-selected', isMatch);
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        }
+      }
+
+      function getActiveSlotFilters() {
+        var active = [];
+        if (!el.slotFilterGroup) return active;
+        var checkboxes = el.slotFilterGroup.querySelectorAll('.slot-filter-checkbox');
+        for (var i = 0; i < checkboxes.length; i++) {
+          var cb = checkboxes[i];
+          var chip = cb.closest('.slot-filter-chip');
+          if (chip) {
+            chip.classList.toggle('is-active', cb.checked);
+          }
+          if (cb.checked) {
+            active.push(cb.value);
+          }
+        }
+        return active;
+      }
+
+      function applySlotFilters() {
+        var activeStates = getActiveSlotFilters();
+        var isFiltering = activeStates.length > 0;
+        if (el.clearSlotFiltersBtn) {
+          el.clearSlotFiltersBtn.hidden = !isFiltering;
+        }
+        if (isFiltering) {
+          el.slotGrid.setAttribute('data-filtering', 'true');
+        } else {
+          el.slotGrid.removeAttribute('data-filtering');
+        }
+        var buttons = el.slotGrid.querySelectorAll('.slot-btn');
+        for (var i = 0; i < buttons.length; i++) {
+          var btn = buttons[i];
+          if (!isFiltering) {
+            btn.classList.remove('is-filter-match', 'is-filter-dimmed');
+          } else {
+            var state = btn.getAttribute('data-state');
+            var matches = activeStates.indexOf(state) !== -1;
+            btn.classList.toggle('is-filter-match', matches);
+            btn.classList.toggle('is-filter-dimmed', !matches);
+          }
+        }
+      }
+
+      // Render Summary Stats
+      function renderStats() {
+        var now = new Date();
+        var todayStr = getTodayStr(now);
+        var todayCount = 0;
+        var upcomingCount = 0;
+
+        for (var i = 0; i < appointments.length; i++) {
+          var appt = appointments[i];
+          if (appt.date === todayStr) {
+            todayCount += 1;
+          }
+          var dt = parseSlotDateTime(appt.date, appt.time);
+          if (dt && dt.getTime() > now.getTime()) {
+            upcomingCount += 1;
+          }
+        }
+
+        el.statToday.textContent = String(todayCount);
+        el.statUpcoming.textContent = String(upcomingCount);
+      }
+
+      // Render Appointments List
+      function renderAppointmentsList() {
+        var filterDoc = el.filterDoctor.value || 'all';
+        var sortDir = el.sortOrder.value || 'asc';
+        var now = new Date();
+        var todayStr = getTodayStr(now);
+
+        var filtered = [];
+        for (var i = 0; i < appointments.length; i++) {
+          if (filterDoc === 'all' || appointments[i].doctorId === filterDoc) {
+            filtered.push(appointments[i]);
+          }
+        }
+
+        filtered.sort(function (a, b) {
+          var keyA = a.date + 'T' + a.time;
+          var keyB = b.date + 'T' + b.time;
+          if (keyA < keyB) return sortDir === 'asc' ? -1 : 1;
+          if (keyA > keyB) return sortDir === 'asc' ? 1 : -1;
+          if (a.createdAt !== b.createdAt) {
+            return sortDir === 'asc' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt;
+          }
+          return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+        });
+
+        el.appointmentList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = appointments.length === 0
+            ? 'No appointments scheduled yet. Use the form above to book the first appointment.'
+            : 'No appointments match the selected doctor filter.';
+          el.appointmentList.appendChild(empty);
+          return;
+        }
+
+        for (var k = 0; k < filtered.length; k++) {
+          var appt = filtered[k];
+          var doc = getDoctorById(appt.doctorId);
+          var docName = doc ? doc.name : 'Unknown Doctor';
+          var docSpec = doc ? doc.specialty : '';
+          var slotDt = parseSlotDateTime(appt.date, appt.time);
+          var isPast = slotDt && slotDt.getTime() <= now.getTime();
+          var isToday = appt.date === todayStr;
+
+          var row = document.createElement('div');
+          row.className = 'appointment-row';
+          row.setAttribute('data-id', appt.id);
+
+          var mainDiv = document.createElement('div');
+          mainDiv.className = 'appt-main';
+
+          var topDiv = document.createElement('div');
+          topDiv.className = 'appt-top';
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'appt-patient';
+          nameSpan.textContent = appt.name;
+
+          var phoneSpan = document.createElement('span');
+          phoneSpan.className = 'appt-phone';
+          phoneSpan.textContent = formatPhoneDisplay(appt.phone);
+
+          var badgeSpan = document.createElement('span');
+          if (isPast) {
+            badgeSpan.className = 'appt-badge badge-past';
+            badgeSpan.textContent = 'Completed / Past';
+          } else if (isToday) {
+            badgeSpan.className = 'appt-badge badge-today';
+            badgeSpan.textContent = 'Today';
+          } else {
+            badgeSpan.className = 'appt-badge badge-upcoming';
+            badgeSpan.textContent = 'Upcoming';
+          }
+
+          topDiv.appendChild(nameSpan);
+          topDiv.appendChild(phoneSpan);
+          topDiv.appendChild(badgeSpan);
+
+          if (appt.rescheduled) {
+            var reschedTag = document.createElement('span');
+            reschedTag.className = 'appt-badge badge-rescheduled';
+            reschedTag.textContent = 'Rescheduled';
+            topDiv.appendChild(reschedTag);
+          }
+
+          var detailsDiv = document.createElement('div');
+          detailsDiv.className = 'appt-details';
+
+          var docInfo = document.createElement('span');
+          var docStrong = document.createElement('strong');
+          docStrong.textContent = docName;
+          docInfo.appendChild(docStrong);
+          if (docSpec) {
+            docInfo.appendChild(document.createTextNode(' · ' + docSpec));
+          }
+
+          var whenInfo = document.createElement('span');
+          var dateStrong = document.createElement('strong');
+          dateStrong.textContent = formatDateReadable(appt.date);
+          whenInfo.appendChild(dateStrong);
+          whenInfo.appendChild(document.createTextNode(' at ' + formatTime12(appt.time)));
+
+          detailsDiv.appendChild(docInfo);
+          detailsDiv.appendChild(whenInfo);
+
+          mainDiv.appendChild(topDiv);
+          mainDiv.appendChild(detailsDiv);
+
+          var actionsDiv = document.createElement('div');
+          actionsDiv.className = 'appt-actions';
+
+          if (pendingCancelId === appt.id) {
+            var confirmBox = document.createElement('div');
+            confirmBox.className = 'confirm-inline';
+
+            var promptText = document.createElement('span');
+            promptText.textContent = 'Cancel this booking?';
+
+            var confirmYes = document.createElement('button');
+            confirmYes.type = 'button';
+            confirmYes.className = 'btn btn-danger btn-sm';
+            confirmYes.textContent = 'Confirm Cancel';
+            confirmYes.setAttribute('aria-label', 'Confirm cancel appointment for ' + appt.name);
+            (function (targetId) {
+              confirmYes.addEventListener('click', function () {
+                executeCancelAppointment(targetId);
+              });
+            })(appt.id);
+
+            var confirmNo = document.createElement('button');
+            confirmNo.type = 'button';
+            confirmNo.className = 'btn btn-secondary btn-sm';
+            confirmNo.textContent = 'Keep';
+            confirmNo.setAttribute('aria-label', 'Keep appointment for ' + appt.name);
+            confirmNo.addEventListener('click', function () {
+              pendingCancelId = null;
+              renderAppointmentsList();
+            });
+
+            confirmBox.appendChild(promptText);
+            confirmBox.appendChild(confirmYes);
+            confirmBox.appendChild(confirmNo);
+            actionsDiv.appendChild(confirmBox);
+          } else {
+            var reschedBtn = document.createElement('button');
+            reschedBtn.type = 'button';
+            reschedBtn.className = 'btn btn-secondary btn-sm reschedule-btn';
+            reschedBtn.textContent = 'Reschedule';
+            reschedBtn.setAttribute('aria-label', 'Reschedule appointment for ' + appt.name + ' at ' + formatTime12(appt.time));
+            (function (targetId) {
+              reschedBtn.addEventListener('click', function () {
+                openRescheduleModal(targetId);
+              });
+            })(appt.id);
+
+            var cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'btn btn-danger-outline btn-sm cancel-btn';
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.setAttribute('aria-label', 'Cancel appointment for ' + appt.name + ' at ' + formatTime12(appt.time));
+            (function (targetId) {
+              cancelBtn.addEventListener('click', function () {
+                pendingCancelId = targetId;
+                renderAppointmentsList();
+              });
+            })(appt.id);
+
+            actionsDiv.appendChild(reschedBtn);
+            actionsDiv.appendChild(cancelBtn);
+          }
+
+          row.appendChild(mainDiv);
+          row.appendChild(actionsDiv);
+          el.appointmentList.appendChild(row);
+        }
+      }
+
+      function renderMainSlotGrid() {
+        renderSlotPicker({
+          doctorId: el.doctorSelect.value,
+          dateStr: el.appointmentDate.value,
+          gridEl: el.slotGrid,
+          selectEl: el.slotSelect,
+          noticeEl: el.dateNotice,
+          subtitleEl: el.slotGridSubtitle,
+          ignoreId: null,
+          onSelectSlot: function () {
+            el.errorMsg.textContent = '';
+          }
+        });
+        applySlotFilters();
+      }
+
+      function renderRescheduleSlotGrid() {
+        if (!reschedulingId) return;
+        renderSlotPicker({
+          doctorId: el.rescheduleDoctor.value,
+          dateStr: el.rescheduleDate.value,
+          gridEl: el.rescheduleSlotGrid,
+          selectEl: el.rescheduleSlotSelect,
+          noticeEl: el.rescheduleDateNotice,
+          ignoreId: reschedulingId,
+          onSelectSlot: function () {
+            el.rescheduleErrorMsg.textContent = '';
+          }
+        });
+      }
+
+      function renderAll() {
+        var today = getTodayStr(new Date());
+        el.appointmentDate.min = today;
+        el.rescheduleDate.min = today;
+        renderStats();
+        renderMainSlotGrid();
+        renderAppointmentsList();
+        if (reschedulingId) {
+          renderRescheduleSlotGrid();
+        }
+      }
+
+      // Booking Handler
+      function handleBookSubmit(event) {
+        event.preventDefault();
+        if (isSubmitting) return;
+        isSubmitting = true;
+        el.bookBtn.disabled = true;
+
+        try {
+          var result = validateBooking({
+            name: el.patientName.value,
+            phone: el.patientPhone.value,
+            doctorId: el.doctorSelect.value,
+            date: el.appointmentDate.value,
+            time: el.slotSelect.value,
+            ignoreId: null
+          });
+
+          if (!result.ok) {
+            el.errorMsg.textContent = result.error;
+            showToast(result.error, 'error');
+            return;
+          }
+
+          el.errorMsg.textContent = '';
+          var newAppt = {
+            id: generateId(),
+            name: result.normalizedName,
+            phone: result.normalizedPhone,
+            doctorId: el.doctorSelect.value,
+            date: el.appointmentDate.value,
+            time: el.slotSelect.value,
+            rescheduled: false,
+            createdAt: Date.now()
+          };
+
+          appointments.push(newAppt);
+          saveAppointments(appointments);
+
+          var doc = getDoctorById(newAppt.doctorId);
+          el.patientName.value = '';
+          el.patientPhone.value = '';
+          el.slotSelect.value = '';
+
+          renderAll();
+          showToast(
+            'Booked ' + newAppt.name + ' with ' + (doc ? doc.name : 'doctor') + ' at ' + formatTime12(newAppt.time) + '.',
+            'success'
+          );
+        } finally {
+          isSubmitting = false;
+          el.bookBtn.disabled = false;
+        }
+      }
+
+      // Cancel Handler
+      function executeCancelAppointment(apptId) {
+        var idx = -1;
+        for (var i = 0; i < appointments.length; i++) {
+          if (appointments[i].id === apptId) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx === -1) {
+          pendingCancelId = null;
+          renderAll();
+          return;
+        }
+        var removed = appointments.splice(idx, 1)[0];
+        pendingCancelId = null;
+        saveAppointments(appointments);
+        renderAll();
+        showToast('Cancelled appointment for ' + removed.name + ' (' + formatTime12(removed.time) + ').', 'success');
+      }
+
+      // Reschedule Modal Handlers
+      function openRescheduleModal(apptId) {
+        var appt = null;
+        for (var i = 0; i < appointments.length; i++) {
+          if (appointments[i].id === apptId) {
+            appt = appointments[i];
+            break;
+          }
+        }
+        if (!appt) return;
+
+        reschedulingId = appt.id;
+        pendingCancelId = null;
+
+        var doc = getDoctorById(appt.doctorId);
+        el.rescheduleSummary.innerHTML = '';
+        var s1 = document.createElement('strong');
+        s1.textContent = appt.name;
+        el.rescheduleSummary.appendChild(s1);
+        el.rescheduleSummary.appendChild(
+          document.createTextNode(
+            ' (' + formatPhoneDisplay(appt.phone) + ') · Currently with ' +
+            (doc ? doc.name : 'Doctor') + ' on ' + formatDateReadable(appt.date) +
+            ' at ' + formatTime12(appt.time)
+          )
+        );
+
+        el.rescheduleDate.min = getTodayStr(new Date());
+        el.rescheduleDoctor.value = appt.doctorId;
+        el.rescheduleDate.value = appt.date;
+        el.rescheduleErrorMsg.textContent = '';
+
+        // Render grid first, then pre-select current slot if it is still valid/free
+        renderRescheduleSlotGrid();
+        var hasCurrentOption = false;
+        for (var o = 0; o < el.rescheduleSlotSelect.options.length; o++) {
+          if (el.rescheduleSlotSelect.options[o].value === appt.time) {
+            hasCurrentOption = true;
+            break;
+          }
+        }
+        if (hasCurrentOption) {
+          el.rescheduleSlotSelect.value = appt.time;
+          updateGridSelection(el.rescheduleSlotGrid, appt.time);
+        }
+
+        el.rescheduleModal.classList.add('is-open');
+        el.rescheduleModal.setAttribute('aria-hidden', 'false');
+        el.rescheduleDoctor.focus();
+      }
+
+      function closeRescheduleModal() {
+        reschedulingId = null;
+        el.rescheduleErrorMsg.textContent = '';
+        el.rescheduleModal.classList.remove('is-open');
+        el.rescheduleModal.setAttribute('aria-hidden', 'true');
+      }
+
+      function handleRescheduleSubmit(event) {
+        event.preventDefault();
+        if (!reschedulingId || isRescheduling) return;
+        isRescheduling = true;
+        if (el.confirmRescheduleBtn) el.confirmRescheduleBtn.disabled = true;
+
+        try {
+          var appt = null;
+          for (var i = 0; i < appointments.length; i++) {
+            if (appointments[i].id === reschedulingId) {
+              appt = appointments[i];
+              break;
+            }
+          }
+          if (!appt) {
+            closeRescheduleModal();
+            return;
+          }
+
+          var nextDoctorId = el.rescheduleDoctor.value;
+          var nextDate = el.rescheduleDate.value;
+          var nextTime = el.rescheduleSlotSelect.value;
+
+          var result = validateBooking({
+            name: appt.name,
+            phone: appt.phone,
+            doctorId: nextDoctorId,
+            date: nextDate,
+            time: nextTime,
+            ignoreId: appt.id
+          });
+
+          if (!result.ok) {
+            el.rescheduleErrorMsg.textContent = result.error;
+            showToast(result.error, 'error');
+            return;
+          }
+
+          var didMove = (
+            appt.doctorId !== nextDoctorId ||
+            appt.date !== nextDate ||
+            appt.time !== nextTime
+          );
+          appt.doctorId = nextDoctorId;
+          appt.date = nextDate;
+          appt.time = nextTime;
+          if (didMove) {
+            appt.rescheduled = true;
+          }
+          saveAppointments(appointments);
+
+          var updatedDoc = getDoctorById(nextDoctorId);
+          closeRescheduleModal();
+          renderAll();
+          showToast(
+            'Rescheduled ' + appt.name + ' to ' + (updatedDoc ? updatedDoc.name : 'doctor') +
+            ' on ' + formatDateReadable(nextDate) + ' at ' + formatTime12(nextTime) + '.',
+            'success'
+          );
+        } finally {
+          isRescheduling = false;
+          if (el.confirmRescheduleBtn) el.confirmRescheduleBtn.disabled = false;
+        }
+      }
+
+      // Wire Event Listeners
+      function init() {
+        populateDoctors();
+
+        var now = new Date();
+        var today = getTodayStr(now);
+        el.appointmentDate.min = today;
+        el.appointmentDate.value = getDefaultDateStr(now);
+        el.rescheduleDate.min = today;
+
+        el.bookingForm.addEventListener('submit', handleBookSubmit);
+
+        el.patientName.addEventListener('input', function () {
+          el.errorMsg.textContent = '';
+        });
+
+        el.patientPhone.addEventListener('input', function () {
+          el.errorMsg.textContent = '';
+        });
+
+        el.doctorSelect.addEventListener('change', function () {
+          el.errorMsg.textContent = '';
+          renderMainSlotGrid();
+        });
+
+        el.appointmentDate.addEventListener('change', function () {
+          el.errorMsg.textContent = '';
+          renderMainSlotGrid();
+        });
+
+        el.appointmentDate.addEventListener('input', function () {
+          el.errorMsg.textContent = '';
+          renderMainSlotGrid();
+        });
+
+        el.slotSelect.addEventListener('change', function () {
+          el.errorMsg.textContent = '';
+          updateGridSelection(el.slotGrid, el.slotSelect.value);
+        });
+
+        el.filterDoctor.addEventListener('change', renderAppointmentsList);
+        el.sortOrder.addEventListener('change', renderAppointmentsList);
+
+        if (el.slotFilterGroup) {
+          el.slotFilterGroup.addEventListener('change', applySlotFilters);
+        }
+        if (el.clearSlotFiltersBtn) {
+          el.clearSlotFiltersBtn.addEventListener('click', function () {
+            var checkboxes = el.slotFilterGroup.querySelectorAll('.slot-filter-checkbox');
+            for (var i = 0; i < checkboxes.length; i++) {
+              checkboxes[i].checked = false;
+            }
+            applySlotFilters();
+          });
+        }
+
+        el.rescheduleDoctor.addEventListener('change', function () {
+          el.rescheduleErrorMsg.textContent = '';
+          renderRescheduleSlotGrid();
+        });
+
+        el.rescheduleDate.addEventListener('change', function () {
+          el.rescheduleErrorMsg.textContent = '';
+          renderRescheduleSlotGrid();
+        });
+
+        el.rescheduleDate.addEventListener('input', function () {
+          el.rescheduleErrorMsg.textContent = '';
+          renderRescheduleSlotGrid();
+        });
+
+        el.rescheduleSlotSelect.addEventListener('change', function () {
+          el.rescheduleErrorMsg.textContent = '';
+          updateGridSelection(el.rescheduleSlotGrid, el.rescheduleSlotSelect.value);
+        });
+
+        el.rescheduleForm.addEventListener('submit', handleRescheduleSubmit);
+        el.closeRescheduleBtn.addEventListener('click', closeRescheduleModal);
+        el.cancelRescheduleBtn.addEventListener('click', closeRescheduleModal);
+
+        el.rescheduleModal.addEventListener('click', function (event) {
+          if (event.target === el.rescheduleModal) {
+            closeRescheduleModal();
+          }
+        });
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && el.rescheduleModal.classList.contains('is-open')) {
+            closeRescheduleModal();
+          }
+        });
+
+        // Keep past/today slots fresh if the tab stays open across slot boundaries
+        setInterval(function () {
+          renderStats();
+          renderMainSlotGrid();
+          if (!pendingCancelId) {
+            renderAppointmentsList();
+          }
+          if (reschedulingId) {
+            renderRescheduleSlotGrid();
+          }
+        }, 30000);
+
+        renderAll();
+      }
+
+      // Expose pure validation hook for automated/console testing if needed
+      window.ClinicApp = {
+        validateBooking: validateBooking,
+        normalizePhone: normalizePhone,
+        getTodayStr: getTodayStr
+      };
+
+      init();
+    })();
+  </script>
+</body>
+</html>
